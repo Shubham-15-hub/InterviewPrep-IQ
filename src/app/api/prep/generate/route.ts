@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { generateStructured } from "@/lib/gemini";
+import { generateStructured } from "@/lib/groq";
 import { PrepResponseSchema } from "@/lib/schemas";
 import { buildPrepSystemPrompt, buildPrepUserPrompt } from "@/lib/prompts";
 import { JobDetails, PrepResult, InterviewQuestion } from "@/lib/types";

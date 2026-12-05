@@ -16,6 +16,7 @@ import {
   TerminalIcon,
   UsersIcon,
 } from "@/components/icons";
+import { SignOutButton } from "@/components/SignOutButton";
 import { useAppState } from "@/context/AppStateContext";
 import {
   EXPERIENCE_LEVELS,
@@ -44,7 +45,7 @@ const DIFFICULTY_DOT: Record<ExperienceLevel, string> = {
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { state, hydrated, setState } = useAppState();
+  const { state, hydrated, setState, recordActivity } = useAppState();
   const [difficultyFilter, setDifficultyFilter] = useState<ExperienceLevel | null>(
     null,
   );
@@ -81,6 +82,10 @@ export default function DashboardPage() {
 
   function startInterview() {
     setState((prev) => ({ ...prev, transcript: [], feedback: null }));
+    void recordActivity(
+      "interview_started",
+      `Started an interview for ${state.jobDetails?.jobRole ?? "the selected role"}`,
+    );
     router.push("/interview");
   }
 
@@ -106,6 +111,10 @@ export default function DashboardPage() {
             Edit
           </Link>
         </div>
+        <Link href="/history" className="text-sm font-semibold text-text-2">
+          History
+        </Link>
+        <SignOutButton />
         <button
           onClick={startInterview}
           className="glow-blue grad-bg flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold text-white"

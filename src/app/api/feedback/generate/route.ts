@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { generateStructured } from "@/lib/gemini";
+import { generateStructured } from "@/lib/groq";
 import { FeedbackResponseSchema } from "@/lib/schemas";
 import {
   buildFeedbackSystemPrompt,

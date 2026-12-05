@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
+import { SignOutButton } from "@/components/SignOutButton";
 import {
   CheckIcon,
   ChatIcon,
@@ -32,7 +33,7 @@ const METRIC_META: {
 
 export default function FeedbackPage() {
   const router = useRouter();
-  const { state, hydrated, setState } = useAppState();
+  const { state, hydrated, startNewSession } = useAppState();
 
   useEffect(() => {
     if (!hydrated) return;
@@ -42,7 +43,13 @@ export default function FeedbackPage() {
   }, [hydrated, state.resumeText, state.jobDetails, state.prep, state.feedback, router]);
 
   function practiceAgain() {
-    setState((prev) => ({ ...prev, transcript: [], feedback: null }));
+    startNewSession(
+      { ...state, transcript: [], feedback: null },
+      {
+        type: "interview_started",
+        label: `Started another interview for ${state.jobDetails?.jobRole ?? "the selected role"}`,
+      },
+    );
     router.push("/interview");
   }
 
@@ -60,9 +67,15 @@ export default function FeedbackPage() {
 
       <div className="relative z-10 mx-auto flex h-[88px] max-w-[1180px] items-center justify-between px-6 md:px-24">
         <Logo />
-        <Link href="/dashboard" className="text-sm font-semibold text-text-2">
-          ← Back to Dashboard
-        </Link>
+        <div className="flex items-center gap-5">
+          <Link href="/history" className="text-sm font-semibold text-text-2">
+            History
+          </Link>
+          <Link href="/dashboard" className="text-sm font-semibold text-text-2">
+            ← Back to Dashboard
+          </Link>
+          <SignOutButton />
+        </div>
       </div>
 
       {/* HERO SCORE */}

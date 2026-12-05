@@ -1,57 +1,104 @@
+
 import { NextRequest } from "next/server";
-import { genai, MODEL, transcriptToInput } from "@/lib/gemini";
+import Groq from "groq-sdk";
 import { buildInterviewerSystemPrompt } from "@/lib/prompts";
 import { JobDetails, TranscriptMessage } from "@/lib/types";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-export async function POST(req: NextRequest) {
-  const body = await req.json();
-  const { resumeText, jobDetails, transcript } = body as {
-    resumeText?: string;
-    jobDetails?: JobDetails;
-    transcript?: TranscriptMessage[];
-  };
+function getGroqClient() {
+  const apiKey = process.env.GROQ_API_KEY;
 
-  if (!resumeText || !jobDetails?.jobRole || !jobDetails?.company) {
-    return new Response("Missing resume text or job details.", { status: 400 });
+  if (!apiKey) {
+    throw new Error("GROQ_API_KEY is missing.");
   }
 
-  const history = transcript ?? [];
-  const input =
-    history.length > 0
-      ? transcriptToInput(history)
-      : "Please begin the interview with your first question.";
+  return new Groq({ apiKey });
+}
 
-  const stream = await genai.interactions.create({
-    model: MODEL,
-    system_instruction: buildInterviewerSystemPrompt(resumeText, jobDetails),
-    input,
-    stream: true,
-  });
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
 
-  const encoder = new TextEncoder();
-  const readable = new ReadableStream<Uint8Array>({
-    async start(controller) {
-      try {
-        for await (const event of stream) {
-          if (event.event_type === "step.delta" && event.delta.type === "text") {
-            controller.enqueue(encoder.encode(event.delta.text));
+    const { resumeText, jobDetails, transcript } = body as {
+      resumeText?: string;
+      jobDetails?: JobDetails;
+      transcript?: TranscriptMessage[];
+    };
+
+    if (!resumeText || !jobDetails?.jobRole || !jobDetails?.company) {
+      return new Response("Missing resume text or job details.", {
+        status: 400,
+      });
+    }
+
+    const history = transcript ?? [];
+
+    const groq = getGroqClient();
+
+    const messages: Groq.Chat.ChatCompletionMessageParam[] = [
+      {
+        role: "system",
+        content: buildInterviewerSystemPrompt(resumeText, jobDetails),
+      },
+      ...history.map((message) => ({
+        role: message.role === "interviewer" ? "assistant" as const : "user" as const,
+        content: message.text,
+      })),
+    ];
+
+    // Start the interview when no previous messages exist.
+    if (history.length === 0) {
+      messages.push({
+        role: "user",
+        content: "Please begin the interview with your first question.",
+      });
+    }
+
+    const stream = await groq.chat.completions.create({
+      model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
+      messages,
+      temperature: 0.7,
+      max_completion_tokens: 1024,
+      stream: true,
+    });
+
+    const encoder = new TextEncoder();
+
+    const readable = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        try {
+          for await (const chunk of stream) {
+            const content = chunk.choices[0]?.delta?.content;
+
+            if (typeof content === "string" && content.length > 0) {
+              controller.enqueue(encoder.encode(content));
+            }
           }
-        }
-      } catch (err) {
-        console.error("Interview stream error:", err);
-      } finally {
-        controller.close();
-      }
-    },
-  });
+        } catch (error) {
+          console.error("Interview stream error:", error);
 
-  return new Response(readable, {
-    headers: {
-      "Content-Type": "text/plain; charset=utf-8",
-      "Cache-Control": "no-cache",
-    },
-  });
+          controller.error(error);
+          return;
+        }
+
+        controller.close();
+      },
+    });
+
+    return new Response(readable, {
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-cache, no-transform",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  } catch (error) {
+    console.error("Interview generation error:", error);
+
+    return new Response("Failed to generate interview response.", {
+      status: 500,
+    });
+  }
 }

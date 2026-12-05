@@ -16,3 +16,7 @@
 *.pem
 npm-debug.log*
 *.tsbuildinfo
+
+.env*
+!.env.example
+!.env.local.example

@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { ShieldIcon, UploadCloudIcon } from "@/components/icons";
+import { SignOutButton } from "@/components/SignOutButton";
 import { useAppState } from "@/context/AppStateContext";
+import { EMPTY_STATE } from "@/lib/types";
 
 export default function UploadPage() {
   const router = useRouter();
-  const { setState } = useAppState();
+  const { startNewSession } = useAppState();
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -29,15 +31,15 @@ export default function UploadPage() {
       if (!res.ok) {
         throw new Error(data.error ?? "Failed to parse resume.");
       }
-      setState((prev) => ({
-        ...prev,
+      startNewSession({
+        ...EMPTY_STATE,
         resumeText: data.text,
         resumeFileName: data.fileName,
         resumeFileSizeLabel: data.fileSizeLabel,
-        prep: null,
-        transcript: [],
-        feedback: null,
-      }));
+      }, {
+        type: "resume_uploaded",
+        label: `Uploaded ${data.fileName}`,
+      });
       router.push("/job-details");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
@@ -66,9 +68,12 @@ export default function UploadPage() {
 
       <div className="relative z-10 mx-auto flex h-[88px] max-w-[1320px] items-center justify-between px-6 md:px-24">
         <Logo />
-        <Link href="/" className="text-sm text-text-3">
-          Exit
-        </Link>
+        <div className="flex items-center gap-5">
+          <Link href="/history" className="text-sm font-semibold text-text-2">
+            Session history
+          </Link>
+          <SignOutButton />
+        </div>
       </div>
 
       <div className="relative z-10 mx-auto flex max-w-[920px] flex-col items-center gap-9 px-6 pt-2">

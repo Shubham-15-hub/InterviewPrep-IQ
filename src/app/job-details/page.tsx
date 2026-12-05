@@ -5,12 +5,13 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { CheckIcon, DocumentIcon, SparkIcon } from "@/components/icons";
+import { SignOutButton } from "@/components/SignOutButton";
 import { useAppState } from "@/context/AppStateContext";
 import { EXPERIENCE_LEVELS, ExperienceLevel } from "@/lib/types";
 
 export default function JobDetailsPage() {
   const router = useRouter();
-  const { state, hydrated, setState } = useAppState();
+  const { state, hydrated, setState, recordActivity } = useAppState();
 
   const [jobRole, setJobRole] = useState("");
   const [company, setCompany] = useState("");
@@ -54,6 +55,10 @@ export default function JobDetailsPage() {
         transcript: [],
         feedback: null,
       }));
+      void recordActivity(
+        "prep_generated",
+        `Generated interview prep for ${jobDetails.jobRole} at ${jobDetails.company}`,
+      );
       router.push("/dashboard");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
@@ -70,9 +75,7 @@ export default function JobDetailsPage() {
 
       <div className="relative z-10 mx-auto flex h-[88px] max-w-[1320px] items-center justify-between px-6 md:px-24">
         <Logo />
-        <Link href="/" className="text-sm text-text-3">
-          Exit
-        </Link>
+        <SignOutButton />
       </div>
 
       <div className="relative z-10 mx-auto flex max-w-[640px] flex-col items-center gap-7 px-6 pb-16">

@@ -4,13 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAppState } from "@/context/AppStateContext";
 import { SparkIcon, MicIcon, SendIcon, XIcon } from "@/components/icons";
+import { SignOutButton } from "@/components/SignOutButton";
 import { TranscriptMessage } from "@/lib/types";
 
 const TARGET_QUESTIONS = 8;
 
 export default function InterviewPage() {
   const router = useRouter();
-  const { state, hydrated, setState } = useAppState();
+  const { state, hydrated, setState, recordActivity } = useAppState();
 
   const [input, setInput] = useState("");
   const [isThinking, setIsThinking] = useState(false);
@@ -129,6 +130,10 @@ export default function InterviewPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Failed to generate feedback.");
       setState((prev) => ({ ...prev, feedback: data }));
+      void recordActivity(
+        "interview_completed",
+        `Completed interview for ${state.jobDetails.jobRole} · Score ${Math.round(data.overallScore)}`,
+      );
       router.push("/feedback");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
@@ -164,14 +169,17 @@ export default function InterviewPage() {
             </span>
           </div>
         </div>
-        <button
-          onClick={endInterview}
-          disabled={ending || state.transcript.length === 0}
-          className="flex items-center gap-2 rounded-[10px] border border-border-strong px-[18px] py-2.5 text-[13px] font-semibold text-text-2 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          <XIcon size={14} />
-          {ending ? "Wrapping up..." : "End Interview"}
-        </button>
+        <div className="flex items-center gap-5">
+          <SignOutButton />
+          <button
+            onClick={endInterview}
+            disabled={ending || state.transcript.length === 0}
+            className="flex items-center gap-2 rounded-[10px] border border-border-strong px-[18px] py-2.5 text-[13px] font-semibold text-text-2 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <XIcon size={14} />
+            {ending ? "Wrapping up..." : "End Interview"}
+          </button>
+        </div>
       </div>
 
       {/* CONTEXT */}

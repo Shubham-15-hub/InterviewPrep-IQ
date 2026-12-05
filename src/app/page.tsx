@@ -26,7 +26,7 @@ export default function LandingPage() {
           </a>
         </div>
         <Link
-          href="/upload"
+          href="/signup"
           className="grad-bg rounded-full px-5 py-2.5 text-sm font-semibold text-white"
         >
           Get Started
@@ -67,7 +67,7 @@ export default function LandingPage() {
 
           <div className="mt-2 flex flex-wrap justify-center gap-4">
             <Link
-              href="/upload"
+              href="/signup"
               className="glow-blue grad-bg flex items-center gap-2.5 rounded-2xl px-7 py-4 text-base font-semibold text-white"
             >
               <UploadCloudIcon size={18} color="white" />
@@ -236,7 +236,7 @@ export default function LandingPage() {
             Your AI-powered path to interview success.
           </div>
           <Link
-            href="/upload"
+            href="/signup"
             className="glow-blue grad-bg mt-3 rounded-2xl px-9 py-[18px] text-base font-semibold text-white"
           >
             Start Preparing Now

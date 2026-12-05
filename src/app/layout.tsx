@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { AppStateProvider } from "@/context/AppStateContext";
+import { AuthProvider } from "@/context/AuthContext";
+import { AuthGuard } from "@/components/AuthGuard";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -15,7 +17,11 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="bg-bg text-text font-body">
-        <AppStateProvider>{children}</AppStateProvider>
+        <AuthProvider>
+          <AppStateProvider>
+            <AuthGuard>{children}</AuthGuard>
+          </AppStateProvider>
+        </AuthProvider>
       </body>
     </html>
   );
